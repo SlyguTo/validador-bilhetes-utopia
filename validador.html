@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Validador de Bilhetes</title>
+  <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      padding: 20px;
+      background: #f7f7f7;
+    }
+    #reader {
+      width: 100%;
+      max-width: 400px;
+      margin: auto;
+    }
+    .msg {
+      margin-top: 20px;
+      font-size: 1.2em;
+      font-weight: bold;
+      padding: 10px;
+      border-radius: 10px;
+    }
+    .ok { background: #c8f7c5; color: #2e7d32; }
+    .error { background: #ffcdd2; color: #c62828; }
+    .warn { background: #fff9c4; color: #f57f17; }
+  </style>
+</head>
+<body>
+  <h2>🎟️ Validador de Bilhetes</h2>
+  <div id="reader"></div>
+  <div id="result" class="msg"></div>
+
+  <script>
+    // Lista de bilhetes válidos (podes editar/adicionar os teus)
+    const bilhetesValidos = [
+      "BILHETE-TESTE-123",
+      "BILHETE-001",
+      "BILHETE-002"
+    ];
+
+    // Recuperar bilhetes já usados do localStorage
+    let bilhetesUsados = JSON.parse(localStorage.getItem("bilhetesUsados")) || [];
+
+    function mostrarMensagem(texto, tipo) {
+      const result = document.getElementById("result");
+      result.textContent = texto;
+      result.className = "msg " + tipo;
+    }
+
+    function validarBilhete(code) {
+      if (!bilhetesValidos.includes(code)) {
+        mostrarMensagem("❌ Bilhete inválido!", "error");
+        return;
+      }
+      if (bilhetesUsados.includes(code)) {
+        mostrarMensagem("⚠️ Bilhete já usado!", "warn");
+        return;
+      }
+      bilhetesUsados.push(code);
+      localStorage.setItem("bilhetesUsados", JSON.stringify(bilhetesUsados));
+      mostrarMensagem("✅ Bilhete válido. Entrada autorizada!", "ok");
+    }
+
+    function onScanSuccess(decodedText) {
+      validarBilhete(decodedText);
+    }
+
+    const html5QrCode = new Html5Qrcode("reader");
+    Html5Qrcode.getCameras().then(devices => {
+      if (devices && devices.length) {
+        html5QrCode.start(
+          { facingMode: "environment" },
+          { fps: 10, qrbox: 250 },
+          onScanSuccess
+        );
+      }
+    }).catch(err => console.error(err));
+  </script>
+</body>
+</html>
